@@ -1,0 +1,17 @@
+# Sanal ortam
+.venv/
+
+# Python önbellekleri
+__pycache__/
+*.pyc
+
+# Ham veri (script ile yeniden indirilebilir)
+data/raw/
+
+# Model ağırlıkları (büyük dosyalar)
+checkpoints/*.pt
+
+# Editör ve işletim sistemi
+.vscode/
+.ipynb_checkpoints/
+Thumbs.db
