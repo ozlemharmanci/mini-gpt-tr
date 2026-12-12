@@ -29,7 +29,7 @@ def main():
     parser.add_argument("--prompt", type=str, default="\n", help="Başlangıç metni")
     parser.add_argument("--length", type=int, default=500, help="Üretilecek karakter sayısı")
     parser.add_argument("--temperature", type=float, default=0.8, help="Yaratıcılık (0.1-1.5)")
-    parser.add_argument("--ckpt", type=str, default="checkpoints/best.pt")
+    parser.add_argument("--ckpt", type=str, default="experiments/baseline/best.pt")
     parser.add_argument("--seed", type=int, default=None)
     args = parser.parse_args()
 

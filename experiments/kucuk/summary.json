@@ -1,0 +1,23 @@
+{
+  "name": "kucuk",
+  "params_M": 3.27,
+  "best_val_loss": 1.4394,
+  "best_step": 3500,
+  "last_step": 5000,
+  "minutes": 8.3,
+  "args": {
+    "name": "kucuk",
+    "n_layer": 4,
+    "n_head": 4,
+    "n_embd": 256,
+    "block_size": 256,
+    "dropout": 0.2,
+    "batch_size": 64,
+    "max_steps": 5000,
+    "lr": 0.0003,
+    "eval_interval": 250,
+    "eval_iters": 100,
+    "patience": 6,
+    "seed": 42
+  }
+}

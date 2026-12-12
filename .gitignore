@@ -9,7 +9,7 @@ __pycache__/
 data/raw/
 
 # Model ağırlıkları (büyük dosyalar)
-checkpoints/*.pt
+experiments/**/*.pt
 
 # Editör ve işletim sistemi
 .vscode/

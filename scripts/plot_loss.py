@@ -1,41 +1,67 @@
 import csv
+import json
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 
-LOG_FILE = Path("checkpoints/log.csv")
-OUT_FILE = Path("assets/loss_curve.png")
-BIGRAM_VAL = 2.488  # bigram baseline val loss
+EXP_DIR = Path("experiments")
+OUT_FILE = Path("assets/experiments.png")
+BIGRAM_VAL = 2.488
 
-steps, train, val = [], [], []
-with open(LOG_FILE, encoding="utf-8") as f:
-    for row in csv.DictReader(f):
-        steps.append(int(row["step"]))
-        train.append(float(row["train_loss"]))
-        val.append(float(row["val_loss"]))
+LABELS = {
+    "baseline": "Baseline (10.8M, dropout 0.2)",
+    "dropout03": "Dropout 0.3 (10.8M)",
+    "kucuk": "Küçük model (3.2M)",
+}
+COLORS = {"baseline": "#4C72B0", "dropout03": "#DD8452", "kucuk": "#55A868"}
 
-best_i = val.index(min(val))
 
-fig, ax = plt.subplots(figsize=(9, 5))
-ax.plot(steps, train, label="Train loss", color="#4C72B0", linewidth=2)
-ax.plot(steps, val, label="Val loss", color="#DD8452", linewidth=2)
-ax.axhline(BIGRAM_VAL, color="gray", linestyle="--", linewidth=1,
-           label=f"Bigram baseline ({BIGRAM_VAL:.2f})")
-ax.axvline(steps[best_i], color="green", linestyle=":", linewidth=1.5)
-ax.scatter(steps[best_i], val[best_i], color="green", zorder=5,
-           label=f"En iyi model (adım {steps[best_i]}, val {val[best_i]:.3f})")
-ax.axvspan(steps[best_i], steps[-1], color="red", alpha=0.06)
-ax.text(steps[best_i] + 150, 3.6, "Overfitting bölgesi\n(val loss artıyor)",
-        color="darkred", fontsize=10)
+def read_log(path):
+    steps, train, val = [], [], []
+    with open(path, encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            steps.append(int(row["step"]))
+            train.append(float(row["train_loss"]))
+            val.append(float(row["val_loss"]))
+    return steps, train, val
 
-ax.set_xlabel("Eğitim adımı")
-ax.set_ylabel("Cross-entropy loss")
-ax.set_title("Mini-GPT (10.8M parametre) — Ömer Seyfettin derlemi")
-ax.set_ylim(0, 4.8)
-ax.grid(alpha=0.3)
-ax.legend()
 
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5), sharey=True)
+
+for name, label in LABELS.items():
+    log = EXP_DIR / name / "log.csv"
+    if not log.exists():
+        continue
+    steps, train, val = read_log(log)
+    c = COLORS[name]
+    ax1.plot(steps, val, color=c, linewidth=2, label=label)
+    best = val.index(min(val))
+    ax1.scatter(steps[best], val[best], color=c, zorder=5, s=50)
+    ax2.plot(steps, train, color=c, linewidth=2, linestyle="--", label=label)
+
+for ax in (ax1, ax2):
+    ax.axhline(BIGRAM_VAL, color="gray", linestyle=":", linewidth=1, label="Bigram baseline")
+    ax.set_xlabel("Eğitim adımı")
+    ax.grid(alpha=0.3)
+    ax.set_ylim(0, 3.0)
+
+ax1.set_title("Val loss (noktalar: en iyi model)")
+ax1.set_ylabel("Cross-entropy loss")
+ax1.legend()
+ax2.set_title("Train loss")
+
+fig.suptitle("Mini-GPT deneyleri — Ömer Seyfettin derlemi (677K karakter)", fontsize=13)
 OUT_FILE.parent.mkdir(exist_ok=True)
 fig.tight_layout()
 fig.savefig(OUT_FILE, dpi=150)
-print(f"Kaydedildi: {OUT_FILE}")
+print(f"Kaydedildi: {OUT_FILE}\n")
+
+# Özet tablosu (README'ye kopyalanabilir)
+print("| Deney | Parametre | En iyi val loss | Adım | Süre (dk) |")
+print("|---|---|---|---|---|")
+for name in LABELS:
+    s = EXP_DIR / name / "summary.json"
+    if s.exists():
+        d = json.loads(s.read_text(encoding="utf-8"))
+        print(f"| {name} | {d['params_M']}M | {d['best_val_loss']:.3f} | "
+              f"{d['best_step']} | {d['minutes']} |")
