@@ -1,4 +1,4 @@
-# Wikipedia ölçeklendirme deneyi: 3 veri boyutu x 2 tokenizer = 6 eğitim
+﻿# Wikipedia ölçeklendirme deneyi: 3 veri boyutu x 2 tokenizer = 6 eğitim
 $sizes = @("1M", "5M", "20M")
 $tokenizers = @("char", "bpe")
 
