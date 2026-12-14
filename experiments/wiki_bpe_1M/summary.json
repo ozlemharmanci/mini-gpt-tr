@@ -1,0 +1,33 @@
+{
+  "name": "wiki_bpe_1M",
+  "tokenizer": "bpe",
+  "vocab_size": 512,
+  "train_data": "data/wiki/train_1M.txt",
+  "train_tokens": 481702,
+  "chars_per_token": 2.076,
+  "params_M": 11.13,
+  "best_val_loss": 3.4384,
+  "best_val_loss_per_char": 1.6565,
+  "best_step": 1000,
+  "last_step": 2500,
+  "minutes": 11.2,
+  "args": {
+    "name": "wiki_bpe_1M",
+    "tokenizer": "bpe",
+    "vocab": "data/wiki/vocab_bpe.json",
+    "train_data": "data/wiki/train_1M.txt",
+    "val_data": "data/wiki/val.txt",
+    "n_layer": 6,
+    "n_head": 6,
+    "n_embd": 384,
+    "block_size": 256,
+    "dropout": 0.2,
+    "batch_size": 64,
+    "max_steps": 5000,
+    "lr": 0.0003,
+    "eval_interval": 250,
+    "eval_iters": 100,
+    "patience": 6,
+    "seed": 42
+  }
+}

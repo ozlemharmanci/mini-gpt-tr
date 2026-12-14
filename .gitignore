@@ -8,6 +8,9 @@ __pycache__/
 # Ham veri (script ile yeniden indirilebilir)
 data/raw/
 
+# Wikipedia setleri (script ile yeniden üretilebilir, ~30 MB)
+data/wiki/
+
 # Model ağırlıkları (büyük dosyalar)
 experiments/**/*.pt
 

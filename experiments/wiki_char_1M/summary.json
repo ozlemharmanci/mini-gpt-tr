@@ -1,0 +1,33 @@
+{
+  "name": "wiki_char_1M",
+  "tokenizer": "char",
+  "vocab_size": 98,
+  "train_data": "data/wiki/train_1M.txt",
+  "train_tokens": 1000000,
+  "chars_per_token": 1.0,
+  "params_M": 10.81,
+  "best_val_loss": 1.6249,
+  "best_val_loss_per_char": 1.6249,
+  "best_step": 2750,
+  "last_step": 4250,
+  "minutes": 18.9,
+  "args": {
+    "name": "wiki_char_1M",
+    "tokenizer": "char",
+    "vocab": "data/wiki/vocab_char.json",
+    "train_data": "data/wiki/train_1M.txt",
+    "val_data": "data/wiki/val.txt",
+    "n_layer": 6,
+    "n_head": 6,
+    "n_embd": 384,
+    "block_size": 256,
+    "dropout": 0.2,
+    "batch_size": 64,
+    "max_steps": 5000,
+    "lr": 0.0003,
+    "eval_interval": 250,
+    "eval_iters": 100,
+    "patience": 6,
+    "seed": 42
+  }
+}
