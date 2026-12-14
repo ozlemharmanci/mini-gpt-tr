@@ -7,14 +7,26 @@ from pathlib import Path
 
 import torch
 
+from src.bpe_tokenizer import BPETokenizer
 from src.data import TextDataset
 from src.model import GPT, GPTConfig
 from src.tokenizer import CharTokenizer
+
+TOKENIZERS = {
+    "char": (CharTokenizer, "data/vocab.json"),
+    "bpe": (BPETokenizer, "data/bpe_vocab.json"),
+}
+
+
+def load_tokenizer(name: str):
+    cls, path = TOKENIZERS[name]
+    return cls.load(path)
 
 
 def parse_args():
     p = argparse.ArgumentParser(description="Mini-GPT eğitimi")
     p.add_argument("--name", type=str, required=True, help="Deney adı (klasör adı olur)")
+    p.add_argument("--tokenizer", type=str, default="char", choices=TOKENIZERS.keys())
     # Model
     p.add_argument("--n_layer", type=int, default=6)
     p.add_argument("--n_head", type=int, default=6)
@@ -57,8 +69,13 @@ def main():
     out_dir = Path("experiments") / args.name
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    tok = CharTokenizer.load("data/vocab.json")
+    tok = load_tokenizer(args.tokenizer)
     ds = TextDataset("data/edebiyat.txt", tok)
+
+    # Karakter başına loss için: token başına ortalama kaç karakter?
+    text_len = len(Path("data/edebiyat.txt").read_text(encoding="utf-8"))
+    chars_per_token = text_len / (len(ds.train_data) + len(ds.val_data))
+
     cfg = GPTConfig(
         vocab_size=tok.vocab_size,
         block_size=args.block_size,
@@ -71,9 +88,10 @@ def main():
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr)
     n_params = sum(p.numel() for p in model.parameters())
 
-    print(f"Deney    : {args.name}")
-    print(f"Parametre: {n_params / 1e6:.2f} M")
-    print(f"Config   : {asdict(cfg)}\n")
+    print(f"Deney      : {args.name}")
+    print(f"Tokenizer  : {args.tokenizer} (sözlük {tok.vocab_size}, {chars_per_token:.2f} karakter/token)")
+    print(f"Parametre  : {n_params / 1e6:.2f} M")
+    print(f"Config     : {asdict(cfg)}\n")
 
     log_file = open(out_dir / "log.csv", "w", newline="", encoding="utf-8")
     writer = csv.writer(log_file)
@@ -96,6 +114,7 @@ def main():
                 torch.save({
                     "model": model.state_dict(),
                     "config": asdict(cfg),
+                    "tokenizer": args.tokenizer,
                     "step": step,
                     "val_loss": best_val,
                 }, out_dir / "best.pt")
@@ -104,7 +123,8 @@ def main():
                 evals_without_improvement += 1
 
             print(f"adım {step:5d} | train {losses['train']:.3f} | "
-                  f"val {losses['val']:.3f} | {(time.time() - t0) / 60:.1f} dk{mark}")
+                  f"val {losses['val']:.3f} (karakter başına {losses['val'] / chars_per_token:.3f}) | "
+                  f"{(time.time() - t0) / 60:.1f} dk{mark}")
 
             if args.patience and evals_without_improvement >= args.patience:
                 print(f"\nErken durdurma: {args.patience} ölçümdür val loss iyileşmedi.")
@@ -124,8 +144,12 @@ def main():
 
     summary = {
         "name": args.name,
+        "tokenizer": args.tokenizer,
+        "vocab_size": tok.vocab_size,
+        "chars_per_token": round(chars_per_token, 3),
         "params_M": round(n_params / 1e6, 2),
         "best_val_loss": round(best_val, 4),
+        "best_val_loss_per_char": round(best_val / chars_per_token, 4),
         "best_step": best_step,
         "last_step": step,
         "minutes": round((time.time() - t0) / 60, 1),
@@ -133,8 +157,8 @@ def main():
     }
     (out_dir / "summary.json").write_text(
         json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"\nEn iyi val loss: {best_val:.3f} (adım {best_step})")
-    print(f"Özet: {out_dir / 'summary.json'}")
+    print(f"\nEn iyi val loss: {best_val:.3f} token başına | "
+          f"{best_val / chars_per_token:.3f} karakter başına (adım {best_step})")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,28 @@
+{
+  "name": "bpe512",
+  "tokenizer": "bpe",
+  "vocab_size": 512,
+  "chars_per_token": 2.166,
+  "params_M": 11.13,
+  "best_val_loss": 3.2166,
+  "best_val_loss_per_char": 1.485,
+  "best_step": 1250,
+  "last_step": 2750,
+  "minutes": 11.4,
+  "args": {
+    "name": "bpe512",
+    "tokenizer": "bpe",
+    "n_layer": 6,
+    "n_head": 6,
+    "n_embd": 384,
+    "block_size": 256,
+    "dropout": 0.3,
+    "batch_size": 64,
+    "max_steps": 5000,
+    "lr": 0.0003,
+    "eval_interval": 250,
+    "eval_iters": 100,
+    "patience": 6,
+    "seed": 42
+  }
+}
