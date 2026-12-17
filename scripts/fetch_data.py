@@ -5,6 +5,8 @@ from pathlib import Path
 import requests
 from bs4 import BeautifulSoup
 
+from src.text_utils import normalize_chars, normalize_whitespace
+
 API_URL = "https://tr.wikisource.org/w/api.php"
 HEADERS = {
     "User-Agent": "mini-gpt-tr/0.1 (https://github.com/ozlemharmanci/mini-gpt-tr)"
@@ -17,19 +19,8 @@ DELAY_SECONDS = 1.0
 # Bu başlıklardan sonrası hikâyeye ait değil
 STOP_HEADINGS = {"dipnotlar", "notlar", "kaynakça", "kaynaklar"}
 
-# Aynı işi gören karakterleri tek biçime indir
-CHAR_MAP = {
-    "“": '"', "”": '"', "«": '"', "»": '"',
-    "’": "'", "‘": "'", "´": "'", "`": "'",
-    "…": "...",
-    "\xa0": " ",   # bölünmez boşluk
-    "\xad": "",    # yumuşak tire (görünmez)
-    "🙝": "", "🙟": "",  # süs karakterleri
-    "↑": "",       # dipnot oku (yedek önlem)
-}
 
-
-# ---------- 1. İNDİRME ----------
+# 1. İNDİRME 
 
 def get_story_titles(author_page: str, section: int) -> list[str]:
     """Yazar sayfasındaki belirtilen bölümden mevcut hikâye başlıklarını döndürür."""
@@ -71,7 +62,6 @@ def safe_filename(title: str) -> str:
 def download_all(titles: list[str]) -> None:
     """Ham HTML'leri data/raw klasörüne kaydeder. Var olanları atlar."""
     RAW_DIR.mkdir(parents=True, exist_ok=True)
-
     for i, title in enumerate(titles, start=1):
         path = RAW_DIR / (safe_filename(title) + ".html")
         if path.exists():
@@ -86,14 +76,12 @@ def download_all(titles: list[str]) -> None:
         time.sleep(DELAY_SECONDS)
 
 
-# ---------- 2. TEMİZLEME ----------
+# 2. TEMİZLEME 
 
 def remove_after_stop_heading(soup: BeautifulSoup) -> None:
     """Dipnotlar/Kaynakça başlığını ve ondan sonraki her şeyi siler."""
     for h in soup.find_all(["h2", "h3", "h4"]):
-        heading_text = h.get_text(strip=True).rstrip(":").lower()
-        if heading_text in STOP_HEADINGS:
-            # Yeni MediaWiki başlıkları <div class="mw-heading"> içine sarar
+        if h.get_text(strip=True).rstrip(":").lower() in STOP_HEADINGS:
             parent = h.parent
             node = parent if "mw-heading" in (parent.get("class") or []) else h
             for sibling in list(node.find_next_siblings()):
@@ -105,37 +93,25 @@ def remove_after_stop_heading(soup: BeautifulSoup) -> None:
 def clean_html(html: str) -> str:
     """HTML'den düz hikâye metnini çıkarır."""
     soup = BeautifulSoup(html, "html.parser")
-
     remove_after_stop_heading(soup)
-
     for tag in soup.select("table, style, script, sup.reference, .reference, "
                            "ol.references, .mw-references-wrap, .noprint, "
                            ".mw-editsection"):
         tag.decompose()
-
     return soup.get_text("\n")
 
 
 def normalize(text: str) -> str:
-    """Karakterleri birleştirir ve boşlukları düzenler."""
-    for old, new in CHAR_MAP.items():
-        text = text.replace(old, new)
-
-    lines = [re.sub(r" {2,}", " ", line).strip() for line in text.splitlines()]
-    lines = [l for l in lines if l.lower() != "sayfa başı"]
-    text = "\n".join(lines)
-    text = re.sub(r"\n{3,}", "\n\n", text)
-    return text.strip()
+    text = normalize_chars(text)
+    lines = [l for l in text.splitlines() if l.strip().lower() != "sayfa başı"]
+    return normalize_whitespace("\n".join(lines))
 
 
 def build_corpus() -> None:
     """Ham HTML'leri temizleyip tek eğitim dosyasında birleştirir."""
     files = sorted(RAW_DIR.glob("*.html"))
-    stories = []
-    for f in files:
-        text = normalize(clean_html(f.read_text(encoding="utf-8")))
-        if text:
-            stories.append(text)
+    stories = [normalize(clean_html(f.read_text(encoding="utf-8"))) for f in files]
+    stories = [s for s in stories if s]
 
     corpus = "\n\n\n".join(stories)
     OUTPUT_FILE.write_text(corpus, encoding="utf-8")

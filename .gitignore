@@ -4,6 +4,7 @@
 # Python önbellekleri
 __pycache__/
 *.pyc
+.pytest_cache/
 
 # Ham veri (script ile yeniden indirilebilir)
 data/raw/

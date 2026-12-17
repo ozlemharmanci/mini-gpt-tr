@@ -1,6 +1,9 @@
 torch>=2.5
 requests
 beautifulsoup4
+pandas
+pyarrow
 numpy
 matplotlib
+pytest
 ipykernel
