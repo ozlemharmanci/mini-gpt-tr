@@ -19,3 +19,6 @@ experiments/**/*.pt
 .vscode/
 .ipynb_checkpoints/
 Thumbs.db
+
+# Space yükleme klasörü
+dist/
