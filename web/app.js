@@ -111,7 +111,7 @@ async function loadModel(key) {
   const vocab = await (await fetch(`${REPO}/${m.dir}/${m.vocab}`)).json();
   const tok = m.type === "char" ? new CharTokenizer(vocab) : new BPETokenizer(vocab);
 
-  const bytes = await fetchWithProgress(`${REPO}/${m.dir}/model.onnx`, (got, total) => {
+    const bytes = await fetchWithProgress(`${REPO}/${m.dir}/model.int8.onnx`, (got, total) => {
     const mb = x => (x / 1e6).toFixed(1);
     setStatus(`Model indiriliyor: ${mb(got)}${total ? " / " + mb(total) : ""} MB`);
   });
